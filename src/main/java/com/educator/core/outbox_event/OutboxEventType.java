@@ -2,8 +2,8 @@ package com.educator.core.outbox_event;
 
 public enum OutboxEventType {
 
-    EMAIL,
-
+    WELCOME_EMAIL,
+    CONTACT_EMAIL,
     OLD_IMAGE_URL
 
 }

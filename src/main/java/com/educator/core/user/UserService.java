@@ -8,7 +8,7 @@ import com.educator.core.outbox_event.OutboxEventService;
 import com.educator.core.outbox_event.OutboxEventType;
 import com.educator.core.user.dto.LoginDto;
 import com.educator.core.user.dto.RegisterDto;
-import com.educator.core.user.dto.UserInfoDto;
+import com.educator.core.user.dto.UserDto;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
@@ -40,8 +40,7 @@ public class UserService {
         }
         loginDto.setUsername(loginDto.getUsername().trim());
         try {
-            Authentication authentication = manager.authenticate(new UsernamePasswordAuthenticationToken(
-                    loginDto.getUsername(), loginDto.getPassword()));
+            Authentication authentication = manager.authenticate(new UsernamePasswordAuthenticationToken(loginDto.getUsername(), loginDto.getPassword()));
             SecurityContextHolder.getContext().setAuthentication(authentication);
         } catch (AuthenticationException ex) {
             throw CodeSageUserException.withUserMessage("Niewłaściwe hasło lub login");
@@ -64,16 +63,16 @@ public class UserService {
         user.setPassword(hashingPassword(user.getPassword()));
         userRepository.save(user);
         firstCourseCreator.createFirstCourse(registerDto.getUsername());
-        outboxEventService.createOutboxEvent(registerDto.getUsername(), OutboxEventType.EMAIL);
+        outboxEventService.createOutboxEvent(registerDto.getUsername(), OutboxEventType.WELCOME_EMAIL);
     }
 
     private String hashingPassword(String password) {
         return bCryptPasswordEncoder.encode(password);
     }
 
-    public UserInfoDto getLoggedUserInfo() {
+    public UserDto getUser() {
         User loggedUser = authService.getLoggedUser();
-        return userMapper.mapToUserInfoDto(loggedUser);
+        return userMapper.mapToUserDto(loggedUser);
     }
 
     @Transactional
@@ -83,7 +82,7 @@ public class UserService {
         while (checkUser) {
             int numberToUser = random.nextInt(Integer.MAX_VALUE);
             int numberToPassword = random.nextInt(Integer.MAX_VALUE);
-            randomUser.setUsername("User-" + numberToUser + "@random.com");
+            randomUser.setUsername("User-" + numberToUser);
             randomUser.setPassword("User" + numberToPassword + ".");
             checkUser = userRepository.existsByUsername(randomUser.getUsername());
         }
@@ -103,7 +102,7 @@ public class UserService {
             User user = User.builder().username(email).role(Role.USER).build();
             userRepository.save(user);
             firstCourseCreator.createFirstCourse(user.getUsername());
-            outboxEventService.createOutboxEvent(user.getUsername(), OutboxEventType.EMAIL);
+            outboxEventService.createOutboxEvent(user.getUsername(), OutboxEventType.WELCOME_EMAIL);
         }
     }
 
